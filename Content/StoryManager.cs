@@ -27,7 +27,7 @@ namespace RPGGame.Content
 
         public void PlayChapter1()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.PrintTitle("第一章  覺醒");
             Utils.Pause(200);
             AnimationSystem.ShowChapterScene(1);
@@ -60,7 +60,7 @@ namespace RPGGame.Content
             Utils.PressAnyKey();
 
             // ── Tutorial battle ──────────────────────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  踏出村子的那一刻，一隻史萊姆從草叢中彈了出來。", 38);
             Utils.TypeText("  「好吧，先熱身一下。」你低聲說，握緊武器。", 38);
             Utils.Pause(300);
@@ -74,7 +74,7 @@ namespace RPGGame.Content
             // ── Random roaming encounter ─────────────────────────────────
             if (_rng.Next(2) == 0)
             {
-                Console.Clear();
+                Terminal.Clear();
                 Utils.TypeText("\n  繼續趕路時，路旁的陰影中忽然竄出了一個敵影。", 38);
                 Utils.TypeText("  看來這片土地已被黑暗之力徹底感染，妖魔四處遊蕩。", 38);
                 Utils.Pause(300);
@@ -84,7 +84,7 @@ namespace RPGGame.Content
             }
 
             // ── Chapter 1 choice ─────────────────────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  繼續前進時，你聽到一陣哭喊聲。", 38);
             Utils.TypeText("  一名老婆婆被兩隻哥布林追趕，情況危急。", 38);
             Utils.TypeText("  哥布林手中還拿著一塊散發微光的石板。", 38);
@@ -132,7 +132,7 @@ namespace RPGGame.Content
 
         public void PlayChapter2()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.PrintTitle("第二章  暗黑森林");
             Utils.Pause(200);
             AnimationSystem.ShowChapterScene(2);
@@ -151,7 +151,7 @@ namespace RPGGame.Content
             if (HandleDefeat(r1)) return;
 
             // ── Dark power choice ─────────────────────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  從敵人的遺骸旁，你發現了一塊漆黑的符石。", 38);
             Utils.TypeText("  它在你手中顫動，散發著既危險又誘人的黑暗力量。", 38);
             Utils.Pause(300);
@@ -194,7 +194,7 @@ namespace RPGGame.Content
             if (GameOverTriggered) return;
 
             // ── Battle: Random deep forest enemy ─────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             var midEnemy2 = Enemy.GetRandomTier2EnemyB(_rng);
             PrintRandomEncounterIntro(midEnemy2);
             Utils.Pause(300);
@@ -203,7 +203,7 @@ namespace RPGGame.Content
             if (HandleDefeat(r2)) return;
 
             // ── Berserk hint ──────────────────────────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  靈體消散後，你感到胸腔中有什麼東西在沸騰。", 38);
             Utils.TypeText("  每一次攻擊、每一次受傷，都讓那股熱流更加洶湧。", 38);
 
@@ -228,7 +228,7 @@ namespace RPGGame.Content
 
         public void PlayChapter3()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.PrintTitle("第三章  魔王城");
             Utils.Pause(200);
             AnimationSystem.ShowChapterScene(3);
@@ -238,7 +238,7 @@ namespace RPGGame.Content
             Utils.Pause(300);
 
             // ── Graveyard random encounter (new) ──────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             AnimationSystem.ShowChapterScene(4);
             Utils.TypeText("\n  踏過亡者荒野，無數倒在三年前戰役中的靈魂仍未安息。", 38);
             Utils.TypeText("  黑暗能量在這片焦土上凝聚，化為強大的敵人。", 38);
@@ -251,7 +251,7 @@ namespace RPGGame.Content
             var r3 = _battle.StartBattle(tier3Enemy);
             if (HandleDefeat(r3)) return;
 
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  敵人消散後，荒野重歸寂靜。", 38);
             Utils.TypeText("  你抬頭，魔王城的黑色城牆已近在眼前。", 38);
             Utils.Pause(400);
@@ -267,7 +267,7 @@ namespace RPGGame.Content
             if (HandleDefeat(rp)) return;
 
             // ── Dark paladin's end ────────────────────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  黑甲從騎士身上碎裂，黑暗能量緩緩消散。", 38);
             Utils.TypeText("  倒在地上的騎士喃喃道：", 38);
             Utils.TypeText("  「謝... 謝謝你... 終於... 解脫了...」", 38, ConsoleColor.DarkGray);
@@ -303,7 +303,7 @@ namespace RPGGame.Content
             if (GameOverTriggered) return;
 
             // ── Final choice ──────────────────────────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  進入魔王城深處，黑暗的聲音在牆壁間迴盪：", 38);
             Console.ForegroundColor = ConsoleColor.DarkMagenta;
             Utils.TypeText("  「勇者，你終於來了。我等你等了很久。」", 38, ConsoleColor.DarkMagenta);
@@ -345,7 +345,7 @@ namespace RPGGame.Content
             Utils.PressAnyKey();
 
             // ── FINAL BOSS ────────────────────────────────────────────────
-            Console.Clear();
+            Terminal.Clear();
             Console.ForegroundColor = ConsoleColor.DarkMagenta;
             Console.WriteLine(@"
   ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★
@@ -373,7 +373,7 @@ namespace RPGGame.Content
 
         private void DetermineEnding()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.Pause(700);
 
             // Hidden ✦: Never berserk, never dark, always helped, no corruption
@@ -900,7 +900,7 @@ namespace RPGGame.Content
 
         public void ShowGameOver()
         {
-            Console.Clear();
+            Terminal.Clear();
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine(@"
   ╔═══════════════════════════════════════════╗
@@ -919,8 +919,7 @@ namespace RPGGame.Content
             Console.WriteLine("\n\n  按 [R] 重新開始，按其他鍵退出...");
             Console.ResetColor();
 
-            var key = Console.ReadKey(true);
-            if (key.Key == ConsoleKey.R)
+            if (Terminal.ReadKey() == ConsoleKey.R)
                 RestartRequested = true;
         }
 
@@ -928,22 +927,22 @@ namespace RPGGame.Content
 
         private void PrintRandomEncounterIntro(Enemy enemy)
         {
-            Console.Clear();
-            string intro = enemy.Name switch
+            Terminal.Clear();
+            string intro = enemy.Kind switch
             {
-                "哥布林騎士"  => "  一個身著黑鐵盔甲的哥布林騎士擋住了去路，「死在這裡吧，人類！」",
-                "骷髏弓手"   => "  一具骷髏從枯木後方竄出，空洞的眼眶射出骨箭！",
-                "毒沼蜥蜴"   => "  一隻巨大的蜥蜴從地底破土而出，口中噴吐著紫色毒液！",
-                "暗影幽靈"   => "  深入森林，一個漆黑的靈體從陰影中浮現，「你以為能打倒魔王？」",
-                "水晶蜘蛛"   => "  枯木縫隙中鑽出一隻水晶蜘蛛，透明的身軀折射出詭異的光！",
-                "吸血蝙蝠群" => "  樹冠上騰起一片黑影——大批吸血蝙蝠如浪潮般俯衝而下！",
-                "冰霜女巫"   => "  霧氣中緩緩走出一名蒼老的女巫，手中冰晶旋轉發光，「你來送死了？」",
-                "憤怒石像"   => "  地面突然震動，苔蘚碎裂間，一尊巨大石像緩緩站起，眼中迸出怒火！",
-                "腐化樹妖"   => "  身旁最高的那棵樹忽然扭動，齜牙裂嘴向你撲來，根鬚如鞭橫掃！",
-                "石化蛇王"   => "  大地龜裂，一條披掛石鱗的巨蛇從地縫中盤旋而出，雙眼散發詭異的石化光芒！",
-                "深淵惡魔"   => "  空氣驟然降溫，虛空撕裂——一隻漆黑的惡魔張開雙翼，遮蔽了頭頂所有的光！",
-                "幽靈騎士"   => "  霧中浮現出一道幽藍的人影，殘破的鎧甲與利刃若隱若現，「...你也想加入我嗎？」",
-                "腐化主教"   => "  一個身著腐化法衣的老者緩步走來，手杖上刻滿黑色符文，「讓我替你超渡吧，孩子。」",
+                EnemyKind.GoblinKnight => "  一個身著黑鐵盔甲的哥布林騎士擋住了去路，「死在這裡吧，人類！」",
+                EnemyKind.SkeletonArcher => "  一具骷髏從枯木後方竄出，空洞的眼眶射出骨箭！",
+                EnemyKind.PoisonLizard => "  一隻巨大的蜥蜴從地底破土而出，口中噴吐著紫色毒液！",
+                EnemyKind.ShadowWraith => "  深入森林，一個漆黑的靈體從陰影中浮現，「你以為能打倒魔王？」",
+                EnemyKind.CrystalSpider => "  枯木縫隙中鑽出一隻水晶蜘蛛，透明的身軀折射出詭異的光！",
+                EnemyKind.VampireBatSwarm => "  樹冠上騰起一片黑影——大批吸血蝙蝠如浪潮般俯衝而下！",
+                EnemyKind.FrostWitch => "  霧氣中緩緩走出一名蒼老的女巫，手中冰晶旋轉發光，「你來送死了？」",
+                EnemyKind.AngryGolem => "  地面突然震動，苔蘚碎裂間，一尊巨大石像緩緩站起，眼中迸出怒火！",
+                EnemyKind.CorruptedTreant => "  身旁最高的那棵樹忽然扭動，齜牙裂嘴向你撲來，根鬚如鞭橫掃！",
+                EnemyKind.SerpentKing => "  大地龜裂，一條披掛石鱗的巨蛇從地縫中盤旋而出，雙眼散發詭異的石化光芒！",
+                EnemyKind.AbyssDemon => "  空氣驟然降溫，虛空撕裂——一隻漆黑的惡魔張開雙翼，遮蔽了頭頂所有的光！",
+                EnemyKind.PhantomKnight => "  霧中浮現出一道幽藍的人影，殘破的鎧甲與利刃若隱若現，「...你也想加入我嗎？」",
+                EnemyKind.CorruptedBishop => "  一個身著腐化法衣的老者緩步走來，手杖上刻滿黑色符文，「讓我替你超渡吧，孩子。」",
                 _            => $"  一個危險的敵人【{enemy.Name}】突然擋住了你的去路！"
             };
             Utils.TypeText($"\n  {intro}", 38, ConsoleColor.DarkGray);
@@ -955,7 +954,7 @@ namespace RPGGame.Content
 
         private void PlayFunnySidequest_SlimeLord()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  你剛打完史萊姆，繼續往前走了幾步。", 38);
             Utils.TypeText("  路中間，又站著一隻史萊姆。", 38);
             Utils.Pause(300);
@@ -1031,7 +1030,7 @@ namespace RPGGame.Content
 
         private void PlayFunnySidequest_LostMinion()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  深入森林，你聽到灌木叢後有動靜。", 38);
             Utils.TypeText("  不是獸的腳步，而是......抱怨聲？", 38);
             Utils.Pause(300);
@@ -1112,7 +1111,7 @@ namespace RPGGame.Content
 
         private void PlayFunnySidequest_DemonCafeteria()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  走入魔王城內部，走廊深處飄來了......香噴噴的食物味？", 38);
             Utils.Pause(400);
             Utils.TypeText("  你推開一扇偏門，發現三名魔族士兵圍著小桌喝湯，", 38);
@@ -1183,7 +1182,7 @@ namespace RPGGame.Content
 
         private void PlayFunnySidequest_CursedMirror()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText("\n  走廊深處，一面巨大的黑色鏡子靠牆而立。", 38);
             Utils.TypeText("  鏡面泛著幽幽紫光，上方刻著：", 38);
             Utils.Pause(300);

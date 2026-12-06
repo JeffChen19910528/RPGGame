@@ -1,7 +1,7 @@
 # RAGE: Chronicles of Darkness
 ## 暴走：黑暗年代記
 
-A pure text-based turn-based RPG built with C# / .NET 8.  
+A pure text-based turn-based RPG built with C# / .NET 10.  
 Three-chapter story, humorous sidequests, multiple endings, ASCII animated combat, moral choice system, and tri-lingual support.
 
 > 🌐 **Language / 語言切換:** [繁體中文](README.md) | **English**
@@ -65,7 +65,7 @@ chmod +x start.sh
 dotnet run
 ```
 
-> Requires [.NET 8 SDK](https://dotnet.microsoft.com/download).
+> Requires [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ---
 
@@ -240,7 +240,7 @@ Defeat enemies to earn EXP and level up:
 ### Save & Load
 
 - **Auto-saves** at the end of each chapter; resume from where you left off
-- Save file path: `bin/Debug/net8.0/savegame.json`
+- Save file path: `savegame.json` in the working directory (a corrupt or tampered save is kept as `savegame.json.corrupt`)
 - **Save file is deleted automatically after completing the game**
 
 ---
@@ -311,7 +311,7 @@ RPGGame/
 ├── start.sh            # macOS/Linux one-click launcher
 ├── test.bat            # Windows test runner
 ├── test.sh             # macOS/Linux test runner
-├── Program.cs          # Entry point (supports --test flag)
+├── Program.cs          # Entry point (supports --test / --stress flags)
 ├── GameManager.cs      # Main game loop, chapter flow, save/load
 ├── GameConstants.cs    # Global constants
 ├── Player.cs           # Player stats, progression, skills, berserk logic
@@ -319,9 +319,13 @@ RPGGame/
 ├── BattleSystem.cs     # Combat engine: turn flow, action resolution
 ├── SkillSystem.cs      # Class-exclusive skill definitions and damage calculation
 ├── StoryManager.cs     # Story text, sidequests, branch choices, 9 ending logic
-├── GameTests.cs        # Automated test suite (275 tests)
+├── GameTests.cs        # Automated test suite (306 tests)
 ├── Localization.cs     # Multi-language strings (ZH / EN / JA)
 ├── AnimationSystem.cs  # ASCII animation rendering
+├── Terminal.cs         # Single gateway for console input, clearing, delays
+├── TextSanitizer.cs    # Cleans untrusted text
+├── SaveGameService.cs  # Save/load and validation
+├── StressTests.cs      # Stress and fuzz tests
 ├── AsciiArt.cs         # ASCII art assets
 └── Utils.cs            # UI utilities: typewriter, menus, progress bars
 ```
@@ -332,7 +336,7 @@ RPGGame/
 
 ### Requirements
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ### Commands
 
@@ -384,7 +388,17 @@ dotnet run -- --test
 | IsUltra Flag Tests | Correct skill tier tagging (starter / advanced / ultra) |
 | GameConstants Tests | Correctness of all global constant values |
 
-> **275 tests total — all passing.**
+| Security & Save Tests | Input sanitizing, malicious save rejection, round-trip, legacy saves, closed input |
+
+> **306 tests total — all passing.**
+
+### Stress Test
+
+```bash
+dotnet run -c Release -- --stress
+```
+
+Headless run of 20,000 battles, 2,000 fuzzed full playthroughs (including hostile input) and 2,000 save/load cycles; checks stat bounds, memory growth and Instant-mode latency.
 
 ---
 

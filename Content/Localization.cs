@@ -830,6 +830,7 @@ namespace RPGGame.Content
 
             // ── Save / Load ────────────────────────────────────────────────
             ["SAVE_AUTO"]       = ["  [遊戲已自動儲存]", "  [Game auto-saved]", "  [自動セーブ完了]"],
+            ["SAVE_FAIL"]       = ["  ✗ 儲存失敗，請檢查磁碟空間與檔案權限。", "  ✗ Save failed. Check disk space and file permissions.", "  ✗ セーブに失敗しました。空き容量と権限を確認してください。"],
             ["LOAD_SUCCESS"]    = ["  ✓ 讀取成功！繼續 {0} 的旅程。", "  ✓ Loaded! Continuing {0}'s journey.", "  ✓ ロード成功！{0}の旅を続ける。"],
             ["LOAD_CHAPTER"]    = ["  ▶ 從第 {0} 章繼續", "  ▶ Resuming from Chapter {0}", "  ▶ 第{0}章から再開"],
             ["LOAD_FAIL"]       = ["  ✗ 找不到存檔！", "  ✗ No save file found!", "  ✗ セーブデータが見つからない！"],

@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using RPGGame.Domain;
 
 namespace RPGGame.Presentation
@@ -30,7 +29,7 @@ namespace RPGGame.Presentation
         /// </summary>
         public static void DrawBattleScreen(Player player, Enemy enemy, int turn)
         {
-            Console.Clear();
+            Terminal.Clear();
 
             // ── Header ──────────────────────────────────────────────────────
             Console.ForegroundColor = ConsoleColor.DarkGray;
@@ -63,15 +62,15 @@ namespace RPGGame.Presentation
             Console.WriteLine();
 
             // ── Enemy ASCII art (centered) ───────────────────────────────────
-            _enemyArtRow = Console.CursorTop;
+            _enemyArtRow = Terminal.CursorTop;
             _enemyArtCol = 24;
 
-            string[] enemyArt = AsciiArt.GetEnemyArt(enemy.Name, "normal");
+            string[] enemyArt = AsciiArt.GetEnemyArt(enemy, "normal");
             PrintArtAt(_enemyArtRow, _enemyArtCol, enemyArt, enemy.NameColor);
 
             // Advance cursor past the art
             int afterArt = _enemyArtRow + enemyArt.Length;
-            SafeSetCursor(0, afterArt);
+            if (_enemyArtRow >= 0) SafeSetCursor(0, afterArt);
             Console.WriteLine();
 
             // ── Player status (below art) ────────────────────────────────────
@@ -80,7 +79,7 @@ namespace RPGGame.Presentation
             Console.ResetColor();
 
             // Player mini art on left, stats on right
-            _playerArtRow = Console.CursorTop;
+            _playerArtRow = Terminal.CursorTop;
             _playerArtCol = 2;
 
             string[] playerArt = AsciiArt.GetPlayerArt(player, "normal");
@@ -106,7 +105,7 @@ namespace RPGGame.Presentation
             Console.WriteLine("  " + new string('═', 58));
             Console.ResetColor();
 
-            MessageAreaRow = Console.CursorTop;
+            MessageAreaRow = Terminal.CursorTop;
         }
 
         private static string[] BuildPlayerStatLines(Player player)
@@ -140,8 +139,7 @@ namespace RPGGame.Presentation
         public static void UpdateEnemyArt(Enemy enemy, string state, ConsoleColor color = ConsoleColor.White)
         {
             if (_enemyArtRow < 0) return;
-            string[] art = AsciiArt.GetEnemyArt(enemy.Name, state);
-            int saved = Console.CursorTop;
+            string[] art = AsciiArt.GetEnemyArt(enemy, state);
             PrintArtAt(_enemyArtRow, _enemyArtCol, art, color == ConsoleColor.White ? enemy.NameColor : color);
             SafeSetCursor(0, MessageAreaRow);
         }
@@ -167,98 +165,104 @@ namespace RPGGame.Presentation
 
         public static void AnimatePlayerAttack(Player player, Enemy enemy)
         {
+            if (!Terminal.AnimationsEnabled) return;
             UpdatePlayerArt(player, "attack");
-            Thread.Sleep(150);
+            Terminal.Delay(150);
             PlaySlashEffect(player.IsBerserk);
-            Thread.Sleep(100);
+            Terminal.Delay(100);
             UpdateEnemyArt(enemy, "hurt", ConsoleColor.Red);
-            Thread.Sleep(200);
+            Terminal.Delay(200);
             UpdateEnemyArt(enemy, "normal");
             UpdatePlayerArt(player, "normal");
         }
 
         public static void AnimateSkill(Player player, Enemy enemy, Skill skill)
         {
+            if (!Terminal.AnimationsEnabled) return;
             UpdatePlayerArt(player, "skill");
-            Thread.Sleep(150);
+            Terminal.Delay(150);
             PlaySkillEffect(skill);
-            Thread.Sleep(100);
+            Terminal.Delay(100);
             UpdateEnemyArt(enemy, "hurt", ConsoleColor.Red);
-            Thread.Sleep(250);
+            Terminal.Delay(250);
             UpdateEnemyArt(enemy, "normal");
             UpdatePlayerArt(player, "normal");
         }
 
         public static void AnimateHeal(Player player)
         {
+            if (!Terminal.AnimationsEnabled) return;
             UpdatePlayerArt(player, "skill");
             PrintEffect(AsciiArt.EffectHeal, ConsoleColor.Green);
-            Thread.Sleep(300);
+            Terminal.Delay(300);
             UpdatePlayerArt(player, "normal");
         }
 
         public static void AnimateDefend(Player player)
         {
+            if (!Terminal.AnimationsEnabled) return;
             UpdatePlayerArt(player, "defend");
             PrintEffect(new[] { "  [ GUARD ] " }, ConsoleColor.Cyan);
         }
 
         public static void AnimateEnemyAttack(Enemy enemy, Player player, bool isSpecial)
         {
+            if (!Terminal.AnimationsEnabled) return;
             UpdateEnemyArt(enemy, "attack");
-            Thread.Sleep(200);
+            Terminal.Delay(200);
             if (isSpecial)
                 PrintEffect(AsciiArt.EffectSpecialHit, ConsoleColor.DarkRed);
             UpdatePlayerArt(player, "hurt");
-            Thread.Sleep(250);
+            Terminal.Delay(250);
             UpdatePlayerArt(player, "normal");
             UpdateEnemyArt(enemy, "normal");
         }
 
         public static void AnimateUltraSkill(Player player, Enemy enemy, Skill skill)
         {
+            if (!Terminal.AnimationsEnabled) return;
             UpdatePlayerArt(player, "skill");
             PrintEffect(AsciiArt.EffectUltra, ConsoleColor.DarkYellow);
-            Thread.Sleep(200);
+            Terminal.Delay(200);
             PlaySkillEffect(skill);
-            Thread.Sleep(100);
+            Terminal.Delay(100);
             UpdateEnemyArt(enemy, "hurt", ConsoleColor.Red);
-            Thread.Sleep(300);
+            Terminal.Delay(300);
             UpdateEnemyArt(enemy, "normal");
             UpdatePlayerArt(player, "normal");
         }
 
         public static void AnimateBerserkActivation(Player player)
         {
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; Terminal.AnimationsEnabled && i < 3; i++)
             {
                 UpdatePlayerArt(player, "berserk");
                 PrintEffect(AsciiArt.EffectBerserkOn, ConsoleColor.Magenta);
-                Thread.Sleep(150);
+                Terminal.Delay(150);
                 UpdatePlayerArt(player, "normal");
-                Thread.Sleep(80);
+                Terminal.Delay(80);
             }
             UpdatePlayerArt(player, "berserk");
         }
 
         public static void AnimateEnemyDeath(Enemy enemy)
         {
-            for (int flash = 0; flash < 3; flash++)
+            for (int flash = 0; Terminal.AnimationsEnabled && flash < 3; flash++)
             {
                 UpdateEnemyArt(enemy, "hurt", ConsoleColor.Red);
-                Thread.Sleep(120);
+                Terminal.Delay(120);
                 UpdateEnemyArt(enemy, "normal");
-                Thread.Sleep(80);
+                Terminal.Delay(80);
             }
             UpdateEnemyArt(enemy, "dead", ConsoleColor.DarkGray);
-            Thread.Sleep(400);
+            Terminal.Delay(400);
         }
 
         // ── SPECIAL SCREENS ───────────────────────────────────────────────────
 
         public static void ShowEnemyIntro(Enemy enemy)
         {
-            Console.Clear();
+            Terminal.Clear();
             Console.ForegroundColor = ConsoleColor.DarkGray;
             Console.WriteLine("\n  " + new string('═', 58));
             Console.ForegroundColor = ConsoleColor.Yellow;
@@ -268,13 +272,13 @@ namespace RPGGame.Presentation
             Console.ResetColor();
 
             Console.WriteLine();
-            string[] art = AsciiArt.GetEnemyArt(enemy.Name, "normal");
+            string[] art = AsciiArt.GetEnemyArt(enemy, "normal");
             foreach (string line in art)
             {
                 Console.ForegroundColor = enemy.NameColor;
                 Console.WriteLine("       " + line);
                 Console.ResetColor();
-                Thread.Sleep(40);
+                Terminal.Delay(40);
             }
             Console.WriteLine();
             Console.ForegroundColor = enemy.NameColor;
@@ -324,7 +328,7 @@ namespace RPGGame.Presentation
             foreach (string line in art)
             {
                 Console.WriteLine("  " + line);
-                Thread.Sleep(35);
+                Terminal.Delay(35);
             }
             Console.ForegroundColor = ConsoleColor.DarkGray;
             Console.WriteLine($"\n  {title}");
@@ -335,7 +339,7 @@ namespace RPGGame.Presentation
         public static void ShowVictoryBanner(Enemy enemy)
         {
             SafeSetCursor(0, MessageAreaRow);
-            string[] dead = AsciiArt.GetEnemyArt(enemy.Name, "dead");
+            string[] dead = AsciiArt.GetEnemyArt(enemy, "dead");
             PrintArtAt(_enemyArtRow, _enemyArtCol, dead, ConsoleColor.DarkGray);
             SafeSetCursor(0, MessageAreaRow);
 
@@ -352,7 +356,6 @@ namespace RPGGame.Presentation
             if (_playerArtRow >= 0)
             {
                 // Flash player dead art
-                var dummyPlayer = new Player(""); // just for art lookup
                 string[] dead = AsciiArt.PlayerDead;
                 PrintArtAt(_playerArtRow, _playerArtCol, dead, ConsoleColor.DarkRed);
                 SafeSetCursor(0, MessageAreaRow);
@@ -370,6 +373,12 @@ namespace RPGGame.Presentation
 
         private static void PrintArtAt(int row, int col, string[] art, ConsoleColor color)
         {
+            if (row < 0)
+            {
+                PrintSequential(art, color);
+                return;
+            }
+
             try
             {
                 for (int i = 0; i < art.Length; i++)
@@ -380,14 +389,19 @@ namespace RPGGame.Presentation
                 }
                 Console.ResetColor();
             }
-            catch
+            catch (Exception ex) when (ex is System.IO.IOException or ArgumentOutOfRangeException)
             {
                 // Terminal doesn't support cursor positioning – fall back to sequential print
-                Console.ForegroundColor = color;
-                foreach (string line in art)
-                    Console.WriteLine("  " + line);
-                Console.ResetColor();
+                PrintSequential(art, color);
             }
+        }
+
+        private static void PrintSequential(string[] art, ConsoleColor color)
+        {
+            Console.ForegroundColor = color;
+            foreach (string line in art)
+                Console.WriteLine("  " + line);
+            Console.ResetColor();
         }
 
         private static void SafeSetCursor(int col, int row)
@@ -429,7 +443,7 @@ namespace RPGGame.Presentation
             foreach (string line in lines)
                 Console.WriteLine("  " + line);
             Console.ResetColor();
-            Thread.Sleep(120);
+            Terminal.Delay(120);
         }
     }
 }

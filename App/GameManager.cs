@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Text.Json;
 using RPGGame.Content;
 using RPGGame.Domain;
 using RPGGame.Persistence;
@@ -22,6 +24,7 @@ namespace RPGGame.App
             SelectLanguage();
             while (true)
             {
+                _story = null; // a restart request only applies to the run that made it
                 ShowTitle();
                 int choice = ShowMainMenu();
 
@@ -44,7 +47,7 @@ namespace RPGGame.App
 
         private static void SelectLanguage()
         {
-            Console.Clear();
+            Terminal.Clear();
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.WriteLine();
             Console.WriteLine("  ╔══════════════════════════════════════════════╗");
@@ -63,7 +66,7 @@ namespace RPGGame.App
 
         private static void ShowTitle()
         {
-            Console.Clear();
+            Terminal.Clear();
             Console.ForegroundColor = ConsoleColor.DarkMagenta;
             Console.WriteLine(@"
   ╔═══════════════════════════════════════════════════════════╗
@@ -106,7 +109,7 @@ namespace RPGGame.App
 
         private void StartNewGame()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.TypeText(L10n.Get("CREATE_WELCOME_1"), 38, ConsoleColor.Yellow);
             Utils.TypeText(L10n.Get("CREATE_WELCOME_2"), 38);
             Utils.Pause(400);
@@ -165,49 +168,48 @@ namespace RPGGame.App
                 return;
             }
 
+            Player player;
+            int chapter;
+            // Only loading is guarded: a failure during play must not be mistaken for a corrupt save.
             try
             {
-                var (player, chapter) = _saveService.Load();
-                _player = player;
-                _battle = new BattleSystem(_player, _rng);
-                _story = new StoryManager(_player, _battle, _rng);
-
-                Console.ForegroundColor = ConsoleColor.Green;
-                Console.WriteLine(L10n.Get("LOAD_SUCCESS", _player.Name));
-                Console.ForegroundColor = ConsoleColor.Cyan;
-                Console.WriteLine(L10n.Get("LOAD_CHAPTER", chapter));
-                Console.ResetColor();
-                Utils.Pause(800);
-
-                switch (chapter)
-                {
-                    case 2:
-                        _story.PlayChapter2();
-                        if (_story.GameOverTriggered) return;
-                        SaveGame(chapter: 3);
-                        _story.PlayChapter3();
-                        break;
-                    case 3:
-                        _story.PlayChapter3();
-                        break;
-                    default:
-                        StartNewGame();
-                        return;
-                }
-
-                if (!_story.GameOverTriggered)
-                    ShowCredits();
+                (player, chapter) = _saveService.Load();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                          or JsonException or InvalidDataException)
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine(L10n.Get("LOAD_CORRUPT"));
                 Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.WriteLine($"  ({ex.Message})");
+                Console.WriteLine($"  ({ex.GetType().Name})");
                 Console.ResetColor();
-                Utils.Pause(1500);
+                TryFileOperation(_saveService.Quarantine);
+                Utils.PressAnyKey();
                 StartNewGame();
+                return;
             }
+
+            _player = player;
+            _battle = new BattleSystem(_player, _rng);
+            _story = new StoryManager(_player, _battle, _rng);
+
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine(L10n.Get("LOAD_SUCCESS", _player.Name));
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.WriteLine(L10n.Get("LOAD_CHAPTER", chapter));
+            Console.ResetColor();
+            Utils.Pause(800);
+
+            if (chapter == 2)
+            {
+                _story.PlayChapter2();
+                if (_story.GameOverTriggered) return;
+                SaveGame(chapter: 3);
+            }
+
+            _story.PlayChapter3();
+            if (!_story.GameOverTriggered)
+                ShowCredits();
         }
 
         // ── Save helper ─────────────────────────────────────────────────────
@@ -216,19 +218,33 @@ namespace RPGGame.App
         {
             if (_player == null) return;
 
-            _saveService.Save(_player, chapter);
+            bool saved = TryFileOperation(() => _saveService.Save(_player, chapter));
 
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.WriteLine(L10n.Get("SAVE_AUTO"));
+            Console.ForegroundColor = saved ? ConsoleColor.DarkGray : ConsoleColor.Red;
+            Console.WriteLine(L10n.Get(saved ? "SAVE_AUTO" : "SAVE_FAIL"));
             Console.ResetColor();
-            Utils.Pause(400);
+            if (saved) Utils.Pause(400);
+            else Utils.PressAnyKey();
+        }
+
+        private static bool TryFileOperation(Action operation)
+        {
+            try
+            {
+                operation();
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         // ── Settings ─────────────────────────────────────────────────────────
 
         private static void ShowSettings()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.PrintTitle(L10n.Get("SETTINGS_TITLE"));
 
             // Text Speed
@@ -296,7 +312,7 @@ namespace RPGGame.App
 
         private static void ShowHelp()
         {
-            Console.Clear();
+            Terminal.Clear();
             Utils.PrintTitle(L10n.Get("HELP_TITLE"));
             Utils.PrintTitle("遊 玩 說 明");
             Console.WriteLine();
@@ -328,7 +344,7 @@ namespace RPGGame.App
         {
             if (_player == null) return;
 
-            Console.Clear();
+            Terminal.Clear();
             Utils.PrintTitle(L10n.Get("CREDITS_TITLE"));
             Console.WriteLine();
             Console.ForegroundColor = ConsoleColor.White;
@@ -345,7 +361,7 @@ namespace RPGGame.App
             Console.WriteLine("  ─────────────────────────────────────────");
             Console.ResetColor();
 
-            _saveService.Delete();
+            TryFileOperation(_saveService.Delete);
 
             Utils.PressAnyKey(L10n.Get("PRESS_ANY_KEY_MENU"));
         }

@@ -95,10 +95,22 @@ namespace RPGGame.Domain
             Skills = SkillSystem.GetStarterSkills(PlayerClass.Warrior);
         }
 
+        /// <summary>Rebuilds the skill list for the current class and level.</summary>
         public void InitClassSkills()
         {
             Skills = SkillSystem.GetStarterSkills(Class);
+            if (Level >= GameConstants.AdvancedSkillLevel)
+                Skills.AddRange(SkillsUnlockedAt(GameConstants.AdvancedSkillLevel));
+            if (Level >= GameConstants.UltraSkillLevel)
+                Skills.AddRange(SkillsUnlockedAt(GameConstants.UltraSkillLevel));
         }
+
+        private List<Skill> SkillsUnlockedAt(int level) => level switch
+        {
+            GameConstants.AdvancedSkillLevel => SkillSystem.GetAdvancedSkills(Class),
+            GameConstants.UltraSkillLevel    => SkillSystem.GetUltraSkills(Class),
+            _                                => new List<Skill>()
+        };
 
         // ── Berserk ─────────────────────────────────────────────────────────
 
@@ -180,19 +192,9 @@ namespace RPGGame.Domain
             BaseAttack += 3;
             BaseDefense += 2;
 
-            if (Level == 3)
-            {
-                var advanced = SkillSystem.GetAdvancedSkills(Class);
-                Skills.AddRange(advanced);
-                LastUnlockedSkills.AddRange(advanced);
-            }
-
-            if (Level == GameConstants.UltraSkillLevel)
-            {
-                var ultra = SkillSystem.GetUltraSkills(Class);
-                Skills.AddRange(ultra);
-                LastUnlockedSkills.AddRange(ultra);
-            }
+            var unlocked = SkillsUnlockedAt(Level);
+            Skills.AddRange(unlocked);
+            LastUnlockedSkills.AddRange(unlocked);
         }
 
         // ── Equip ───────────────────────────────────────────────────────────

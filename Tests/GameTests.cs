@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using RPGGame.Domain;
+using RPGGame.Persistence;
+using RPGGame.Presentation;
 
 namespace RPGGame.Tests
 {
@@ -11,9 +15,9 @@ namespace RPGGame.Tests
         private static int _failed;
         private static readonly List<string> _failures = new();
 
-        public static void RunAll()
+        public static bool RunAll()
         {
-            try { Console.Clear(); } catch { }
+            Terminal.Clear();
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.WriteLine("  ╔════════════════════════════════════════════╗");
             Console.WriteLine("  ║          RPGGame 自動測試套件              ║");
@@ -31,8 +35,147 @@ namespace RPGGame.Tests
             TestUltraSkills();
             TestSkillIsUltraFlag();
             TestGameConstants();
+            TestNameSanitizer();
+            TestSaveSecurity();
+            TestSaveRoundTrip();
+            TestEnemyArtLookup();
+            TestInputClosed();
 
             PrintSummary();
+            return _failed == 0;
+        }
+
+        // ── Security / Persistence Tests ──────────────────────────────────
+
+        private static void TestNameSanitizer()
+        {
+            Console.WriteLine("  [輸入清理測試]");
+            Assert("移除 ANSI 跳脫字元", !TextSanitizer.CleanName("\u001b[2Jevil\u0007").Contains('\u001b'));
+            Assert("移除雙向覆寫字元",   TextSanitizer.CleanName("a\u202Eb") == "ab");
+            Assert("長度上限",           TextSanitizer.CleanName(new string('a', 500)).Length == GameConstants.MaxPlayerNameLength);
+            Assert("不切斷代理對",       TextSanitizer.CleanName("abcdefghijklmno\U0001F600") == "abcdefghijklmno");
+            Assert("空白名稱視為空",     TextSanitizer.CleanName("   ") == "");
+            Assert("保留中日文",         TextSanitizer.CleanName("勇者 ゆうしゃ") == "勇者 ゆうしゃ");
+            Console.WriteLine();
+        }
+
+        private static void TestSaveSecurity()
+        {
+            Console.WriteLine("  [惡意存檔測試]");
+            WithTempSave((service, path) =>
+            {
+                var cases = new (string label, string field, JsonNode? value)[]
+                {
+                    ("名稱為 null",     "PlayerName",     null),
+                    ("名稱只有控制碼",  "PlayerName",     "\u001b\u0007"),
+                    ("不存在的職業",    "ClassId",        999),
+                    ("不存在的章節",    "CurrentChapter", 99),
+                    ("版本不符",        "Version",        12345),
+                    ("等級溢位",        "Level",          int.MaxValue),
+                    ("負數最大 HP",     "MaxHP",          -1),
+                    ("HP 超過上限",     "HP",             int.MaxValue),
+                    ("攻擊力溢位",      "BaseAttack",     int.MaxValue),
+                    ("升級經驗為 0",    "EXPToNextLevel", 0),
+                };
+                foreach (var (label, field, value) in cases)
+                {
+                    service.Save(new Player("x"), 2);
+                    var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+                    json[field] = value;
+                    File.WriteAllText(path, json.ToJsonString());
+                    Assert($"拒絕：{label}", Rejects(service));
+                }
+
+                File.WriteAllText(path, "{\"PlayerName\":\"" + new string('A', 5_000_000) + "\"}");
+                Assert("拒絕：超大存檔", Rejects(service));
+                File.WriteAllText(path, "{ not json");
+                Assert("拒絕：格式錯誤", Rejects(service));
+                File.WriteAllText(path, "null");
+                Assert("拒絕：null 內容", Rejects(service));
+
+                service.Quarantine();
+                Assert("損壞存檔會保留備份", !service.HasSave() && File.Exists(path + ".corrupt"));
+
+                service.Save(new Player("x"), 2);
+                var named = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+                named["PlayerName"] = "\u001b]0;pwned\u0007Bob";
+                File.WriteAllText(path, named.ToJsonString());
+                Assert("存檔名稱載入時清理", !service.Load().Player.Name.Any(char.IsControl));
+            });
+            Console.WriteLine();
+        }
+
+        private static void TestSaveRoundTrip()
+        {
+            Console.WriteLine("  [存讀檔往返測試]");
+            WithTempSave((service, path) =>
+            {
+                var p = new Player("勇者") { Level = 5, Class = PlayerClass.Mage };
+                p.InitClassSkills();
+                p.EquipWeapon(new Equipment("淨化聖劍", atk: 10, def: 2));
+                p.EquipArmor(new Equipment("林中鐵甲", def: 4, hp: 10));
+                service.Save(p, 3);
+                var (loaded, chapter) = service.Load();
+                Assert("章節保留",       chapter == 3);
+                Assert("武器保留",       loaded.Weapon?.AtkBonus == 10 && loaded.Attack == p.Attack);
+                Assert("防具保留",       loaded.Armor?.DefBonus == 4 && loaded.Defense == p.Defense);
+                Assert("技能依等級重建", loaded.Skills.Count == 7);
+                Assert("沒有殘留暫存檔", Directory.GetFiles(Path.GetDirectoryName(path)!, "*.tmp").Length == 0);
+
+                File.WriteAllText(path, "{\"PlayerName\":\"old\",\"Level\":1,\"HP\":50,\"MaxHP\":100,\"MP\":1,\"MaxMP\":60," +
+                    "\"BaseAttack\":15,\"BaseDefense\":8,\"EXP\":0,\"EXPToNextLevel\":100,\"ClassId\":2,\"CurrentChapter\":2}",
+                    new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+                Assert("相容舊版存檔(含 BOM)", service.Load().Player.Name == "old");
+            });
+            Console.WriteLine();
+        }
+
+        private static void TestEnemyArtLookup()
+        {
+            Console.WriteLine("  [敵人美術查表測試]");
+            Assert("有專屬美術",   AsciiArt.GetEnemyArt(Enemy.CreateSlime()) == AsciiArt.SlimeNormal);
+            Assert("狀態切換",     AsciiArt.GetEnemyArt(Enemy.CreateDemonKing(), "dead") == AsciiArt.DemonKingDead);
+            Assert("無美術用佔位", AsciiArt.GetEnemyArt(Enemy.CreateFrostWitch())[0].Contains("冰霜女巫"));
+            Console.WriteLine();
+        }
+
+        private static void TestInputClosed()
+        {
+            Console.WriteLine("  [輸入中斷測試]");
+            var input = Console.In;
+            var output = Console.Out;
+            bool ended = false;
+            try
+            {
+                Console.SetIn(TextReader.Null);
+                Console.SetOut(TextWriter.Null);
+                Utils.GetChoice("x", 1, 2);
+            }
+            catch (InputClosedException) { ended = true; }
+            finally
+            {
+                Console.SetIn(input);
+                Console.SetOut(output);
+            }
+            Assert("stdin 關閉時結束而非無窮迴圈", ended);
+            Console.WriteLine();
+        }
+
+        private static bool Rejects(SaveGameService service)
+        {
+            try { service.Load(); return false; }
+            catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException) { return true; }
+        }
+
+        private static void WithTempSave(Action<SaveGameService, string> test)
+        {
+            var dir = Directory.CreateTempSubdirectory("rpg_test_");
+            try
+            {
+                string path = Path.Combine(dir.FullName, SaveGameService.DefaultSaveFile);
+                test(new SaveGameService(path), path);
+            }
+            finally { dir.Delete(recursive: true); }
         }
 
         // ── Enemy Factory Tests ───────────────────────────────────────────
@@ -466,13 +609,7 @@ namespace RPGGame.Tests
             }
 
             Console.ResetColor();
-            if (Console.IsInputRedirected)
-            {
-                Console.WriteLine();
-                return;
-            }
-            Console.WriteLine("\n  按任意鍵返回主選單...");
-            Console.ReadKey(true);
+            Console.WriteLine();
         }
     }
 }

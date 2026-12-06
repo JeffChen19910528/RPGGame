@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RPGGame.Domain;
 using RPGGame.Presentation;
 using RPGGame.Content;
@@ -11,6 +12,8 @@ namespace RPGGame.Systems
     {
         private readonly Player _player;
         private readonly Random _rng;
+        // Messages since the last redraw; replayed so a screen clear never hides them.
+        private readonly List<(ConsoleColor Color, string Message)> _recentLog = new();
 
         public BattleSystem(Player player, Random rng)
         {
@@ -24,6 +27,7 @@ namespace RPGGame.Systems
             Utils.PressAnyKey(L10n.Get("BATTLE_START"));
 
             int turn = 0;
+            _recentLog.Clear();
 
             while (_player.IsAlive && enemy.IsAlive)
             {
@@ -31,6 +35,8 @@ namespace RPGGame.Systems
 
                 // Redraw full battle screen at start of each turn
                 AnimationSystem.DrawBattleScreen(_player, enemy, turn);
+                ReplayLog();
+                _recentLog.Clear();
 
                 // Player burn tick
                 if (!ProcessPlayerBurn()) break;
@@ -44,7 +50,7 @@ namespace RPGGame.Systems
                 }
                 else
                 {
-                    DoPlayerTurn(enemy);
+                    DoPlayerTurn(enemy, turn);
                 }
 
                 if (!enemy.IsAlive) break;
@@ -52,9 +58,7 @@ namespace RPGGame.Systems
                 // Berserk countdown
                 if (_player.UpdateBerserkTick())
                 {
-                    Console.ForegroundColor = ConsoleColor.DarkMagenta;
-                    Console.WriteLine(L10n.Get("BERSERK_END", _player.Name));
-                    Console.ResetColor();
+                    Log(ConsoleColor.DarkMagenta, L10n.Get("BERSERK_END", _player.Name));
                 }
 
                 // Enemy turn
@@ -95,7 +99,7 @@ namespace RPGGame.Systems
             return _player.IsAlive;
         }
 
-        private void DoPlayerTurn(Enemy enemy)
+        private void DoPlayerTurn(Enemy enemy, int turn)
         {
             while (true)
             {
@@ -116,7 +120,8 @@ namespace RPGGame.Systems
                     case 3: DoDefend(); return;
                     case 4:
                         // Redraw the screen to show updated stats
-                        AnimationSystem.DrawBattleScreen(_player, enemy, 0);
+                        AnimationSystem.DrawBattleScreen(_player, enemy, turn);
+                        ReplayLog();
                         break;
                 }
             }
@@ -369,7 +374,19 @@ namespace RPGGame.Systems
 
         // ── Helpers ─────────────────────────────────────────────────────────
 
-        private static void Log(ConsoleColor color, string message)
+        private void ReplayLog()
+        {
+            foreach (var (color, message) in _recentLog)
+                Write(color, message);
+        }
+
+        private void Log(ConsoleColor color, string message)
+        {
+            _recentLog.Add((color, message));
+            Write(color, message);
+        }
+
+        private static void Write(ConsoleColor color, string message)
         {
             Console.ForegroundColor = color;
             Console.WriteLine(message);

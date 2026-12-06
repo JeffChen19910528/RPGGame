@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using RPGGame.Domain;
 
@@ -615,56 +616,36 @@ namespace RPGGame.Presentation
 
         // ── HELPERS ───────────────────────────────────────────────────────────
 
-        public static string[] GetEnemyArt(string name, string state = "normal")
+        private sealed record EnemyArtSet(string[] Normal, string[] Hurt, string[] Dead, string[] Attack);
+
+        // Built on first use so it never depends on static field declaration order.
+        private static Dictionary<EnemyKind, EnemyArtSet>? _enemyArt;
+
+        private static Dictionary<EnemyKind, EnemyArtSet> EnemyArt => _enemyArt ??= new()
         {
-            return (name, state) switch
+            [EnemyKind.Slime] = new(SlimeNormal, SlimeHurt, SlimeDead, SlimeHurt),
+            [EnemyKind.GoblinKnight] = new(GoblinNormal, GoblinHurt, GoblinDead, GoblinAttack),
+            [EnemyKind.ShadowWraith] = new(WraithNormal, WraithHurt, WraithDead, WraithAttack),
+            [EnemyKind.DarkPaladin] = new(PaladinNormal, PaladinHurt, PaladinDead, PaladinAttack),
+            [EnemyKind.DemonKing] = new(DemonKingNormal, DemonKingHurt, DemonKingDead, DemonKingAttack),
+            [EnemyKind.SerpentKing] = new(SerpentNormal, SerpentHurt, SerpentDead, SerpentAttack),
+            [EnemyKind.AbyssDemon] = new(AbyssDemonNormal, AbyssDemonHurt, AbyssDemonDead, AbyssDemonAttack),
+            [EnemyKind.PhantomKnight] = new(PhantomNormal, PhantomHurt, PhantomDead, PhantomAttack),
+            [EnemyKind.CorruptedBishop] = new(BishopNormal, BishopHurt, BishopDead, BishopAttack),
+        };
+
+        /// <summary>Enemies without dedicated art get a name placeholder.</summary>
+        public static string[] GetEnemyArt(Enemy enemy, string state = "normal")
+        {
+            if (!EnemyArt.TryGetValue(enemy.Kind, out var set))
+                return new[] { $"  [ {enemy.Name} ]  " };
+
+            return state switch
             {
-                ("史萊姆",      "normal") => SlimeNormal,
-                ("史萊姆",      "hurt")   => SlimeHurt,
-                ("史萊姆",      "dead")   => SlimeDead,
-                ("史萊姆",      "attack") => SlimeHurt,
-
-                ("哥布林騎士",  "normal") => GoblinNormal,
-                ("哥布林騎士",  "hurt")   => GoblinHurt,
-                ("哥布林騎士",  "dead")   => GoblinDead,
-                ("哥布林騎士",  "attack") => GoblinAttack,
-
-                ("暗影幽靈",    "normal") => WraithNormal,
-                ("暗影幽靈",    "hurt")   => WraithHurt,
-                ("暗影幽靈",    "dead")   => WraithDead,
-                ("暗影幽靈",    "attack") => WraithAttack,
-
-                ("黑暗聖騎士",  "normal") => PaladinNormal,
-                ("黑暗聖騎士",  "hurt")   => PaladinHurt,
-                ("黑暗聖騎士",  "dead")   => PaladinDead,
-                ("黑暗聖騎士",  "attack") => PaladinAttack,
-
-                ("魔王・夜陌魯斯", "normal") => DemonKingNormal,
-                ("魔王・夜陌魯斯", "hurt")   => DemonKingHurt,
-                ("魔王・夜陌魯斯", "dead")   => DemonKingDead,
-                ("魔王・夜陌魯斯", "attack") => DemonKingAttack,
-
-                ("石化蛇王",   "normal") => SerpentNormal,
-                ("石化蛇王",   "hurt")   => SerpentHurt,
-                ("石化蛇王",   "dead")   => SerpentDead,
-                ("石化蛇王",   "attack") => SerpentAttack,
-
-                ("深淵惡魔",   "normal") => AbyssDemonNormal,
-                ("深淵惡魔",   "hurt")   => AbyssDemonHurt,
-                ("深淵惡魔",   "dead")   => AbyssDemonDead,
-                ("深淵惡魔",   "attack") => AbyssDemonAttack,
-
-                ("幽靈騎士",   "normal") => PhantomNormal,
-                ("幽靈騎士",   "hurt")   => PhantomHurt,
-                ("幽靈騎士",   "dead")   => PhantomDead,
-                ("幽靈騎士",   "attack") => PhantomAttack,
-
-                ("腐化主教",   "normal") => BishopNormal,
-                ("腐化主教",   "hurt")   => BishopHurt,
-                ("腐化主教",   "dead")   => BishopDead,
-                ("腐化主教",   "attack") => BishopAttack,
-
-                _ => new[] { $"  [ {name} ]  " }
+                "hurt"   => set.Hurt,
+                "dead"   => set.Dead,
+                "attack" => set.Attack,
+                _        => set.Normal,
             };
         }
 

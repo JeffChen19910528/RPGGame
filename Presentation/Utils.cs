@@ -11,12 +11,19 @@ namespace RPGGame.Presentation
         {
             Console.ForegroundColor = color;
             int actualDelay = (int)(delay * GameSettings.SpeedFactor);
-            foreach (char c in text)
+            if (actualDelay <= 0)
             {
-                Console.Write(c);
-                if (actualDelay > 0) Thread.Sleep(actualDelay);
+                Console.WriteLine(text); // one write instead of one per character
             }
-            Console.WriteLine();
+            else
+            {
+                foreach (char c in text)
+                {
+                    Console.Write(c);
+                    Thread.Sleep(actualDelay);
+                }
+                Console.WriteLine();
+            }
             Console.ResetColor();
         }
 
@@ -25,11 +32,9 @@ namespace RPGGame.Presentation
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine();
             Console.WriteLine("  ╔═══════════════════════════════════════════╗");
-            string padded = $"  {title}";
             Console.WriteLine($"  ║  {title.PadRight(41)} ║");
             Console.WriteLine("  ╚═══════════════════════════════════════════╝");
             Console.ResetColor();
-            _ = padded; // suppress warning
         }
 
         public static void PressAnyKey(string? prompt = null)
@@ -38,7 +43,7 @@ namespace RPGGame.Presentation
             Console.ForegroundColor = ConsoleColor.DarkGray;
             Console.Write($"\n  {label}");
             Console.ResetColor();
-            Console.ReadKey(true);
+            Terminal.ReadKey();
             Console.WriteLine();
         }
 
@@ -50,7 +55,7 @@ namespace RPGGame.Presentation
                 Console.Write($"\n  {prompt} [{min}-{max}]: ");
                 Console.ResetColor();
 
-                string? input = Console.ReadLine();
+                string input = Terminal.ReadLine();
                 if (int.TryParse(input, out int choice) && choice >= min && choice <= max)
                     return choice;
 
@@ -65,12 +70,8 @@ namespace RPGGame.Presentation
             Console.ForegroundColor = ConsoleColor.Green;
             Console.Write($"\n  {prompt}: ");
             Console.ResetColor();
-            string? result = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(result))
-                return L10n.Get("CREATE_DEFAULT_NAME");
-            return result.Length > GameConstants.MaxPlayerNameLength
-                ? result[..GameConstants.MaxPlayerNameLength]
-                : result;
+            string name = TextSanitizer.CleanName(Terminal.ReadLine());
+            return name.Length > 0 ? name : L10n.Get("CREATE_DEFAULT_NAME");
         }
 
         public static void DrawProgressBar(int current, int max, int width = 20, ConsoleColor fillColor = ConsoleColor.Green)
@@ -88,7 +89,7 @@ namespace RPGGame.Presentation
             Console.Write("]");
         }
 
-        public static void Pause(int ms = 800) => Thread.Sleep(ms);
+        public static void Pause(int ms = 800) => Terminal.Delay(ms);
 
         public static void Separator(char c = '─', int width = 47)
         {

@@ -1,7 +1,7 @@
 # RAGE: Chronicles of Darkness
 ## 暴走：黑暗年代記
 
-一款以 C# / .NET 8 打造的純文字回合制 RPG。  
+一款以 C# / .NET 10 打造的純文字回合制 RPG。  
 完整三章故事、幽默支線劇情、多重結局、ASCII 動畫戰鬥、道德選擇系統、三語支援。
 
 > 🌐 **Language / 語言切換:** **繁體中文** | [English](README.en.md)
@@ -65,7 +65,7 @@ chmod +x start.sh
 dotnet run
 ```
 
-> 需要安裝 [.NET 8 SDK](https://dotnet.microsoft.com/download)。
+> 需要安裝 [.NET 10 SDK](https://dotnet.microsoft.com/download)。
 
 ---
 
@@ -237,7 +237,7 @@ dotnet run
 ### 存檔與讀檔
 
 - 每章結束後**自動儲存**，下次可從斷點繼續
-- 存檔路徑：`bin/Debug/net8.0/savegame.json`
+- 存檔路徑：執行目錄下的 `savegame.json`（損壞或遭竄改的存檔會改名為 `savegame.json.corrupt` 保留）
 - **通關後存檔自動刪除**
 
 ---
@@ -308,7 +308,7 @@ RPGGame/
 ├── start.sh            # macOS/Linux 一鍵啟動
 ├── test.bat            # Windows 測試執行
 ├── test.sh             # macOS/Linux 測試執行
-├── Program.cs          # 入口點（支援 --test 參數）
+├── Program.cs          # 入口點（支援 --test / --stress 參數）
 ├── GameManager.cs      # 主遊戲迴圈、章節流程、存讀檔
 ├── GameConstants.cs    # 全域常數定義
 ├── Player.cs           # 玩家屬性、升級、技能、狂暴邏輯
@@ -316,9 +316,13 @@ RPGGame/
 ├── BattleSystem.cs     # 戰鬥引擎：回合流程、行動解析
 ├── SkillSystem.cs      # 職業專屬技能定義與傷害計算
 ├── StoryManager.cs     # 劇情文本、幽默支線、分支選擇、9 種結局判定
-├── GameTests.cs        # 自動化測試套件（275 項測試）
+├── GameTests.cs        # 自動化測試套件（306 項測試）
 ├── Localization.cs     # 多語系字串（ZH / EN / JA）
 ├── AnimationSystem.cs  # ASCII 動畫渲染
+├── Terminal.cs         # 主控台輸入、清畫面、延遲的單一出口
+├── TextSanitizer.cs    # 清理不受信任的文字
+├── SaveGameService.cs  # 存讀檔與驗證
+├── StressTests.cs      # 壓力與模糊測試
 ├── AsciiArt.cs         # ASCII 圖像資源
 └── Utils.cs            # UI 工具：打字動畫、選單、進度條
 ```
@@ -329,7 +333,7 @@ RPGGame/
 
 ### 需求
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ### 指令
 
@@ -381,7 +385,17 @@ dotnet run -- --test
 | IsUltra 旗標測試 | 確認技能層級標記正確（初始 / 進階 / 究極） |
 | GameConstants 測試 | 全域常數數值正確性驗證 |
 
-> 總計 **275 項**，全數通過。
+| 安全與存檔測試 | 輸入清理、惡意存檔拒絕、存讀檔往返、舊存檔相容、輸入中斷 |
+
+> 總計 **306 項**，全數通過。
+
+### 壓力測試
+
+```bash
+dotnet run -c Release -- --stress
+```
+
+無畫面執行 20,000 場戰鬥、2,000 輪完整流程模糊測試（含惡意輸入）、2,000 次存讀檔，並檢查數值越界、記憶體增長與「瞬間」模式延遲。
 
 ---
 
